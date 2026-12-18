@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>にっぽん ちり・れきし すごろく</title>
+<meta name="claude:search" content="日本の47都道府県をめぐる子ども向けすごろくゲーム。1〜4人で1台を囲み、サイコロ、クイズ、日本地図パズル、土地、景気、チーム戦、20種類のミニゲームでコインを競う。カラフルな日本地図の盤面と乗り物のコマ。日本すごろく、都道府県パーティーゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu" class="scr">
+  <div class="logo"><b>にっぽん</b><span>ちり・れきし すごろく</span></div>
+  <nav id="menuBtns"></nav>
+</main>
+<section id="setup" class="scr" hidden></section>
+<section id="zukan" class="scr" hidden></section>
+<section id="game" hidden>
+  <div id="view"><div id="board"></div></div>
+  <header id="hud"></header>
+  <div id="banner" aria-live="polite"></div>
+  <footer id="bar"></footer>
+</section>
+<div id="layer"></div>
+<canvas id="fx"></canvas>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/map.js"></script>
+<script src="js/mini.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
