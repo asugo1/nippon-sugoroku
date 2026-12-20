@@ -8,7 +8,7 @@ const price=i=>landPrice(i);
 const mono=(i)=>{const o=G.land[i];if(!o)return false;const m=REG[PREF[i].r].m.filter(k=>k!==W.quiet);return m.length>1&&m.every(k=>G.land[k]&&same(G.players[G.land[k].o],G.players[o.o]))};
 const toll=i=>tollOf(i);
 const landVal=p=>Object.entries(G.land).reduce((a,[i,l])=>l.o===p.id?a+(l.paid??PREF[i].pr)+2*(l.lv-1):a,0);
-const total=p=>p.coins+landVal(p);
+const total=p=>p.coins+landVal(p)+(typeof bizVal==='function'?bizVal(p):0);
 const span=s=>W.id!=='japan'||s.course==='all'?[0,PREF.length-1]:s.course==='west'?[0,23]:[24,46];
 
 // ----- ばんめん -----
@@ -23,7 +23,7 @@ function buildBoard(){const b=$('#board');b.innerHTML='';b.style.backgroundImage
   [[0,'スタート'],[PREF.length-1,'ゴール']].forEach(([i,t])=>{const[x,y]=cell(i);b.append(el(`<div style="position:absolute;left:${x-50}px;top:${y-92}px;width:100px;text-align:center;background:var(--red);color:#fff;border:3px solid #fff;border-radius:14px;font-size:16px">${t}</div>`))})}
  G.players.forEach(p=>b.append(el(`<div class="tok" id="tok${p.id}">${av(p)}</div>`)));drawTok();drawLand()}
 function drawTok(){const g={};G.players.forEach(p=>(g[p.pos]??=[]).push(p));for(const k in g){let[x,y]=cell(k);y+=14;g[k].forEach((p,i)=>{const n=g[k].length,t=$('#tok'+p.id),r=n>1?(n>6?50:36):0,a=i/n*6.283-1.57;t.style.left=x+Math.cos(a)*r+'px';t.style.top=y+Math.sin(a)*r+'px'})}}
-function drawLand(){$$('.own').forEach(e=>e.remove());for(const i in G.land){const[x,y]=cell(i),l=G.land[i];$('#board').append(el(`<div class="own" style="left:${x+50}px;top:${y-56}px;background:${G.players[l.o].color}">${['','🏠','🏨','🏰'][l.lv]}</div>`))}}
+function drawLand(){$$('.own').forEach(e=>e.remove());for(const i in G.land){const[x,y]=cell(i),l=G.land[i];$('#board').append(el(`<div class="own" style="left:${x+50}px;top:${y-56}px;background:${G.players[l.o].color}">${LVI[l.lv]}</div>`))}if(typeof drawBiz==='function')drawBiz()}
 const cam={x:850,y:600,s:.5,all:0};
 function applyCam(){const v=$('#view'),w=v.clientWidth,h=v.clientHeight,s=cam.s,B=$('#board');const cl=(c,sz,vw)=>sz*s<=vw?sz/2:Math.max(vw/2/s-60/s,Math.min(sz-vw/2/s+60/s,c));cam.x=cl(cam.x,1700,w);cam.y=cl(cam.y,1203,h);B.style.transform=`translate(${w/2-cam.x*s}px,${h/2-cam.y*s}px) scale(${s})`}
 const fitS=()=>Math.min($('#view').clientWidth/1700,($('#view').clientHeight-150)/1203);
@@ -32,7 +32,7 @@ const overview=()=>{cam.all=1;cam.s=fitS();cam.x=850;cam.y=601;applyCam()};
 {const v=$('#view');let g=null;v.onpointerdown=e=>{g={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};$('#board').classList.add('drag');try{v.setPointerCapture(e.pointerId)}catch{}};v.onpointermove=e=>{if(g){cam.x=g.cx-(e.clientX-g.x)/cam.s;cam.y=g.cy-(e.clientY-g.y)/cam.s;applyCam()}};v.onpointerup=v.onpointercancel=()=>{g=null;$('#board').classList.remove('drag')};addEventListener('resize',()=>{if(G&&!$('#game').hidden)cam.all?overview():applyCam()})}
 
 // ----- ひょうじ -----
-function hud(){const cur=G.players[G.turn];$('#hud').classList.toggle('many',G.players.length>6);$('#hud').innerHTML=G.players.map(p=>`<div class="chip ${p===cur?'now':''}" data-p="${p.id}" style="--c:${p.color}">${av(p)}<div class="t"><div class="n">${G.set.battle==='team'?['🔴','🔵'][p.team]:''}${esc(p.name)}</div><div class="c">🪙${p.coins}</div><div class="st">${p.shield?'🛡️':''}${p.dbl?'✨':''}${p.dice2?'🎲':''}${p.cards.length?'🎴'+p.cards.length:''}${Object.values(G.land).filter(l=>l.o===p.id).length?' 🏠'+Object.values(G.land).filter(l=>l.o===p.id).length:''}${p.done?' 🏁':''}</div></div></div>`).join('');
+function hud(){const cur=G.players[G.turn];$('#hud').classList.toggle('many',G.players.length>6);$('#hud').innerHTML=G.players.map(p=>`<div class="chip ${p===cur?'now':''}" data-p="${p.id}" style="--c:${p.color}">${av(p)}<div class="t"><div class="n">${G.set.battle==='team'?['🔴','🔵'][p.team]:''}${esc(p.name)}</div><div class="c">🪙${p.coins}</div><div class="st">${p.spirit?SP[p.spirit.k][0]:''}${p.shield?'🛡️':''}${p.dbl?'✨':''}${p.dice2?'🎲':''}${p.cards.length?'🎴'+p.cards.length:''}${Object.values(G.land).filter(l=>l.o===p.id).length?' 🏠'+Object.values(G.land).filter(l=>l.o===p.id).length:''}${p.done?' 🏁':''}</div></div></div>`).join('');
  const s=G.set;$('#bar').innerHTML=`<div class="info"><span>${s.endBy==='turn'?`${Math.min(G.round,s.rounds)} / ${s.rounds} かい`:`${G.round}かいめ`}${s.endBy==='time'?`　⏰のこり ${Math.max(0,Math.ceil(s.minutes-(G.used||0)/60000))}ふん`:''}</span>${s.eco!=='off'?`<span style="color:${ECO[G.eco][2]}">${ECO[G.eco][1]} ${ECO[G.eco][0]}</span>`:''}${s.battle==='coop'?`<span>もくひょう 🪙${G.players.reduce((a,p)=>a+total(p),0)} / ${G.target}</span>`:''}</div><div id="acts"></div><div class="info"><button class="btn w s" id="bAll">${cam.all?'🔎 ちかく':'🗺️ ぜんたい'}</button><button class="btn w s" id="bMap">🧩 ちず</button><button class="btn w s" id="bSet">⚙️</button></div>`;
  $('#bAll').onclick=()=>{cam.all?focus(G.players[Math.min(G.turn,G.players.length-1)].pos):overview();$('#bAll').textContent=cam.all?'🔎 ちかく':'🗺️ ぜんたい'};$('#bMap').onclick=showMap;$('#bSet').onclick=pause}
 async function pause(){const v=await ask({h:'ひとやすみ',c:'var(--ink)',btns:[{t:'つづける',v:0,c:'g'},{t:SET.snd?'🔊 おとを けす':'🔇 おとを だす',v:1,c:'w'},{t:SET.voice?'🗣️ よみあげを とめる':'🗣️ よみあげる',v:2,c:'w'},{t:SET.bgm?'🎵 BGMを とめる':'🎵 BGMを ながす',v:4,c:'w'},{t:'📒 ここまでの ふりかえり',v:5,c:'w'},{t:'🏠 メニューへ（つづきから あそべるよ）',v:3,c:'r'}]});if(v===1){SET.snd=SET.snd?0:1;saveSet()}if(v===2){SET.voice=SET.voice?0:1;saveSet()}if(v===3)location.reload();if(v===4){SET.bgm=SET.bgm?0:(SET.bgmLast||1);if(G.set.bgm)SET.bgmLast=G.set.bgm;G.set.bgm=SET.bgm;saveSet();SET.bgm?BGM.on():BGM.off()}if(v===5)review()}
@@ -52,14 +52,15 @@ async function walk(p,n){const[a,z]=span(G.set),t=$('#tok'+p.id);t.classList.add
  t.classList.remove('now','hop');
  if(G.set.mode==='goal'&&p.pos===z&&!p.done){p.done=++G.goal;const b=[3,2,1,1][p.done-1];sfx.fan();FX.rain(120);await say(`🏁 ${p.done}ばんめに ゴール！ +${b}`);await coin(p,b)}}
 async function turn(p){hud();focus(p.pos);if(p.done){return}
- await say(`${esc(p.name)} の ばん`,p.color);if(p.skip){p.skip=0;await say('💤 おやすみ','#45506a');return}if(await flyOffer(p)){await landOn(p);return}
+ await say(`${esc(p.name)} の ばん`,p.color);if(p.skip){p.skip=0;await say('💤 おやすみ','#45506a');return}if(p.spirit)await spiritAct(p);if(await flyOffer(p)){await landOn(p);return}
  if(G.set.last&&G.round>1&&!p.dice2&&G.players.length>1&&G.players.every(q=>q===p||total(q)>total(p))&&Math.random()<.4){p.dice2=1;hud();await say('🍃 おいかぜ！ サイコロ 2こ','var(--green)')}
  let add=0,force=0,go=1,neg=0;
  while(go){go=0;hud();
-  if(p.human){let r;do{if(isNet(p)){r=await NET.req(p,{t:'turn',cards:!!(G.set.cards&&p.cards.length)})||'roll'}else{const A=$('#acts');A.innerHTML=`<button class="btn r" id="roll">🎲 サイコロを ふる</button>${G.set.cards&&p.cards.length?'<button class="btn o" id="card">🎴 カード</button>':''}`;r=await new Promise(q=>{$('#roll').onclick=()=>q('roll');if($('#card'))$('#card').onclick=()=>q('card')});A.innerHTML=''}
+  if(p.human){let r;do{if(isNet(p)){r=await NET.req(p,{t:'turn',cards:!!(G.set.cards&&p.cards.length)})||'roll'}else{const A=$('#acts');A.innerHTML=`<button class="btn r" id="roll">🎲 サイコロを ふる</button>${G.set.cards&&p.cards.length?'<button class="btn o" id="card">🎴 カード</button>':''}${canInv(p)?'<button class="btn g" id="inv">🏗️ とうし</button>':''}`;r=await new Promise(q=>{$('#roll').onclick=()=>q('roll');if($('#card'))$('#card').onclick=()=>q('card');if($('#inv'))$('#inv').onclick=()=>q('inv')});A.innerHTML=''}
+    if(r==='inv'){await invest(p);r='card';continue}
     if(r==='card'){const k=await ask({h:'どの カードを つかう？',c:'var(--org)',cls:'choice',...(isNet(p)?{remote:p,dflt:-1}:{}),btns:[...p.cards.map((k,i)=>({t:`${CARDS[k][0]} ${CARDS[k][1]}<br><small style="font-weight:500">${CARDS[k][2]}</small>`,v:i,c:'o'})),{t:'やめる',v:-1,c:'w'}]});if(k>=0){const c=p.cards.splice(k,1)[0];const u=await useCard(p,c);if(u.add)add+=u.add;if(u.force)force=u.force;if(u.neg)neg=1;if(u.warp!=null||u.landHere){if(u.warp!=null)await flyTo(p,u.warp);await landOn(p);return}}hud()}}while(r==='card')}
-  else{if(p.cards.length&&Math.random()<.4){const c=p.cards.pop(),u=await useCard(p,c);await say(`🎴 ${CARDS[c][1]}`,p.color);if(u.add)add+=u.add;if(u.force)force=u.force;if(u.neg)neg=1;if(u.warp!=null||u.landHere){if(u.warp!=null)await flyTo(p,u.warp);await landOn(p);return}}await sleep(300)}
-  const k=p.dice3?3:p.dice2?2:1;p.dice2=p.dice3=0;let n=await rollDice(k,`${esc(p.name)}`,force)+add;if(neg)n=-n;add=force=neg=0;hud();await walk(p,n);if(p.done){await landOn(p,1);break}await landOn(p);if(p.again){p.again=0;if(!p.done){await say('🎲 もういちど！','var(--org)');go=1}}}}
+  else{if(canInv(p)&&Math.random()<.3)await invest(p);if(p.cards.length&&Math.random()<.4){const c=p.cards.pop(),u=await useCard(p,c);await say(`🎴 ${CARDS[c][1]}`,p.color);if(u.add)add+=u.add;if(u.force)force=u.force;if(u.neg)neg=1;if(u.warp!=null||u.landHere){if(u.warp!=null)await flyTo(p,u.warp);await landOn(p);return}}await sleep(300)}
+  const k=p.dice3?3:p.dice2?2:1;p.dice2=p.dice3=0;let n=await rollDice(k,`${esc(p.name)}`,force)+add;if(p.slow){p.slow=0;n=Math.max(1,Math.ceil(n/2))}if(neg)n=-n;add=force=neg=0;hud();await walk(p,n);if(p.done){await landOn(p,1);break}await landOn(p);if(p.again){p.again=0;if(!p.done){await say('🎲 もういちど！','var(--org)');go=1}}}}
 async function useCard(p,c){sfx.ok();if(c==='dice2')p.dice2=1;if(c==='shield')p.shield=1;if(c==='half')p.half=1;if(c==='exp')return{add:3};if(!['dice2','shield','half','pick'].includes(c))return cardEx(p,c);if(c==='pick'){const n=await ask({h:'いくつ すすむ？',btns:[1,2,3,4,5,6].map(v=>({t:v,v,c:'o'})),...cpu(p,1+rnd(6))});return{force:n}}return{}}
 
 // ----- とまった マス -----
@@ -75,6 +76,7 @@ async function landOn2(p,fin){const i=p.pos,P=PREF[i],s=G.set;
  await piece(p,i);await kinds(p,i);
  let mv=0;if(P.g.f!=='none'&&Math.random()*100<s.gim)mv=await gimmick(p,P.g)||0;
  if(s.land)await land(p,i);
+ await biz(p,i);await shop(p,i);await spiritMove(p);
  if(!fin){if(P.x){await say(`🟡 とっきゅう！ ${P.x}マス`,'#9a6f00');mv+=P.x}if(mv)await walk(p,mv)}}
 async function quiz(p,i){const P=PREF[i],c=G.seen[i]||0;G.seen[i]=c+1;let q,ops,a;if(c%2===0){q=P.q[0];ops=shuffle([1,2,3]).map(k=>({k,t:P.q[k]}));a=1;if(p.hint){p.hint=0;ops=ops.filter(o=>o.k===1||o!==ops.find(x=>x.k!==1))}}else{q=`${P.k}は どの ちほう？`;ops=shuffle([P.r,...shuffle(REG.map((_,k)=>k).filter(k=>k!==P.r)).slice(0,2)]).map(k=>({k,t:REG[k].n}));a=P.r}
  const v=await ask({h:'❓ クイズ',c:'var(--pur)',cls:'choice',body:`<p style="font-size:22px;font-weight:800">${q}</p>`,btns:ops.map(o=>({t:o.t,v:o.k,c:'p'})),on:()=>SET.voice&&speak(q),...cpu(p,Math.random()<cpuAcc(.7)?a:ops.find(o=>o.k!==a).k,1500)});
@@ -85,8 +87,8 @@ async function piece(p,i){if(MAP.got.includes(i)){if(i!==W.quiet){await say('�
 async function kinds(p,i){if(!G.set.kinds)return;p.kinds[PREF[i].c]=1;if(Object.keys(p.kinds).length===3){p.kinds={};sfx.ok();await say('■●▲ 3しゅるい そろった！ +2','var(--pur)');await coin(p,2)}}
 async function land(p,i){const l=G.land[i],c='var(--green)';
  if(!l){let pr=price(i);if(p.half)pr=Math.ceil(pr/2);if(p.coins<pr)return;const b=await ask({h:`${PREF[i].k}の とちを かう？`,c,body:`<div class="big">🏠</div><p style="font-size:21px">ねだん <b>🪙${pr}</b>　（もっている 🪙${p.coins}）</p><p>ほかの ひとが とまると コインを もらえるよ</p>`,btns:[{t:'かわない',v:0,c:'w'},{t:`かう −${pr}`,v:1,c:'g'}],...cpu(p,p.coins>=pr+1?1:0)});if(b){p.half=0;await coin(p,-pr,{keep:1});G.land[i]={o:p.id,lv:1,paid:pr};drawLand();hud();note('とちを かった');if(mono(i)){sfx.fan();await say('👑 ちほうを どくせん！ りょうきん 2ばい')}}return}
- const o=G.players[l.o];if(same(p,o)){if(l.lv<3&&p.coins>=2){const b=await ask({h:`${PREF[i].k}の たてものを おおきく する？`,c,body:`<div class="big">${['','🏠','🏨','🏰'][l.lv]} ➡ ${['','🏠','🏨','🏰'][l.lv+1]}</div><p>🪙2 で りょうきんも アップ</p>`,btns:[{t:'しない',v:0,c:'w'},{t:'する −2',v:1,c:'g'}],...cpu(p,p.coins>3?1:0)});if(b){await coin(p,-2,{keep:1});l.lv++;drawLand();sfx.ok()}}return}
- const t=toll(i),coop=G.set.battle==='coop';await ask({h:`${who(o)} の とちだ！`,c,body:`<div class="big">${['','🏠','🏨','🏰'][l.lv]}</div><p style="font-size:20px">${coop?`なかまが きてくれた！ ${who(o)} に +${t}`:`りょうきん 🪙${t} を はらおう`}</p>`,...cpu(p,1)});if(coop)return coin(o,t);note(`${o.name}の とち`);if(p.tollFree){p.tollFree=0;await say('🎫 むりょうけんを つかった！','var(--org)')}else{const n=await coin(p,-t);if(n)await coin(o,-n)}await buyout(p,i,o)}
+ const o=G.players[l.o];if(same(p,o)){if(l.lv<3&&p.coins>=2){const b=await ask({h:`${PREF[i].k}の たてものを おおきく する？`,c,body:`<div class="big">${LVI[l.lv]} ➡ ${['','🏠','🏨','🏰'][l.lv+1]}</div><p>🪙2 で りょうきんも アップ</p>`,btns:[{t:'しない',v:0,c:'w'},{t:'する −2',v:1,c:'g'}],...cpu(p,p.coins>3?1:0)});if(b){await coin(p,-2,{keep:1});l.lv++;drawLand();sfx.ok()}}return}
+ const t=toll(i),coop=G.set.battle==='coop';await ask({h:`${who(o)} の とちだ！`,c,body:`<div class="big">${LVI[l.lv]}</div><p style="font-size:20px">${coop?`なかまが きてくれた！ ${who(o)} に +${t}`:`りょうきん 🪙${t} を はらおう`}</p>`,...cpu(p,1)});if(coop)return coin(o,t);note(`${o.name}の とち`);if(p.tollFree){p.tollFree=0;await say('🎫 むりょうけんを つかった！','var(--org)')}else{const n=await coin(p,-t);if(n)await coin(o,-n)}await buyout(p,i,o)}
 
 // ----- ごとうち しかけ（データは data.js の g） -----
 async function gimmick(p,g){const others=G.players.filter(q=>q!==p),C='var(--org)',c=x=>cpu(p,x),s=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
@@ -141,7 +143,7 @@ async function play(){$('#menu').hidden=$('#setup').hidden=true;$('#game').hidde
  const fin=()=>lim()||gd()||(s.mode==='goal'&&G.players.every(p=>p.done));G.players.forEach(p=>VIS.add(p.pos));BGM.on();let t0=Date.now();const tick=()=>{G.used+=Date.now()-t0;t0=Date.now()};
  if(G.start){G.start=0;sfx.fan();await say(s.endBy==='time'?`${s.minutes}ぷんで しゅうりょう！`:s.mode==='loop'?`${s.rounds}かい しゅうゆう スタート！`:'ゴールを めざそう！');if(G.set.battle==='coop')await say(`みんなで 🪙${G.target} を めざそう！`,'var(--green)')}
  while(!fin()){await ecoNews();while(G.turn<G.players.length&&!gd()){store('save',G);await turn(G.players[G.turn]);G.turn++;tick()}if(gd())break;
-  store('save',G);overview();hud();await landIncome();await miniTime();G.round++;G.turn=0;tick();if(s.endBy==='turn'&&G.round===s.rounds&&s.rounds>1)await say('🔔 さいごの 1かい！');if(s.endBy==='time'&&!lim()&&G.used>=s.minutes*60000-180000)await say('⏰ もうすぐ じかん！')}
+  store('save',G);overview();hud();await landIncome();await bizRound();await spiritRound();await miniTime();G.round++;G.turn=0;tick();if(s.endBy==='turn'&&G.round===s.rounds&&s.rounds>1)await say('🔔 さいごの 1かい！');if(s.endBy==='time'&&!lim()&&G.used>=s.minutes*60000-180000)await say('⏰ もうすぐ じかん！')}
  BGM.off();
  store('save',null);await finale();NET.all({t:'end'})}
 
