@@ -4,10 +4,10 @@ const ECO={normal:['ふつう','⛅','#1659c9'],boom:['こうけいき（好況�
 const CARDS={dice2:['🎲','サイコロ 2こ','2こ ふって たした かず すすむ'],pick:['🎯','すきな め','1〜6の すきな かずだけ すすむ'],shield:['🛡️','コインの まもり','つぎに へる コインを ふせぐ'],exp:['🚄','とっきゅうけん','サイコロに 3 たして すすむ'],half:['🏷️','とち はんがく','つぎに かう とちが はんがく']};
 const ecoG=n=>G.eco==='boom'?n*2:G.eco==='bust'?Math.ceil(n/2):n;
 const same=(a,b)=>a.id===b.id||(G.set.battle==='team'&&a.team===b.team);
-const price=i=>Math.max(1,G.eco==='boom'?PREF[i].pr+1:G.eco==='bust'?Math.ceil(PREF[i].pr/2):PREF[i].pr);
+const price=i=>landPrice(i);
 const mono=(i)=>{const o=G.land[i];if(!o)return false;const m=REG[PREF[i].r].m.filter(k=>k!==W.quiet);return m.length>1&&m.every(k=>G.land[k]&&same(G.players[G.land[k].o],G.players[o.o]))};
-const toll=i=>ecoG(Math.ceil(PREF[i].pr/2)+G.land[i].lv-1)*(mono(i)?2:1);
-const landVal=p=>Object.entries(G.land).reduce((a,[i,l])=>l.o===p.id?a+PREF[i].pr+2*(l.lv-1):a,0);
+const toll=i=>tollOf(i);
+const landVal=p=>Object.entries(G.land).reduce((a,[i,l])=>l.o===p.id?a+(l.paid??PREF[i].pr)+2*(l.lv-1):a,0);
 const total=p=>p.coins+landVal(p);
 const span=s=>W.id!=='japan'||s.course==='all'?[0,PREF.length-1]:s.course==='west'?[0,23]:[24,46];
 
@@ -52,15 +52,15 @@ async function walk(p,n){const[a,z]=span(G.set),t=$('#tok'+p.id);t.classList.add
  t.classList.remove('now','hop');
  if(G.set.mode==='goal'&&p.pos===z&&!p.done){p.done=++G.goal;const b=[3,2,1,1][p.done-1];sfx.fan();FX.rain(120);await say(`🏁 ${p.done}ばんめに ゴール！ +${b}`);await coin(p,b)}}
 async function turn(p){hud();focus(p.pos);if(p.done){return}
- await say(`${esc(p.name)} の ばん`,p.color);
+ await say(`${esc(p.name)} の ばん`,p.color);if(p.skip){p.skip=0;await say('💤 おやすみ','#45506a');return}if(await flyOffer(p)){await landOn(p);return}
  if(G.set.last&&G.round>1&&!p.dice2&&G.players.length>1&&G.players.every(q=>q===p||total(q)>total(p))&&Math.random()<.4){p.dice2=1;hud();await say('🍃 おいかぜ！ サイコロ 2こ','var(--green)')}
- let add=0,force=0,go=1;
+ let add=0,force=0,go=1,neg=0;
  while(go){go=0;hud();
   if(p.human){let r;do{if(isNet(p)){r=await NET.req(p,{t:'turn',cards:!!(G.set.cards&&p.cards.length)})||'roll'}else{const A=$('#acts');A.innerHTML=`<button class="btn r" id="roll">🎲 サイコロを ふる</button>${G.set.cards&&p.cards.length?'<button class="btn o" id="card">🎴 カード</button>':''}`;r=await new Promise(q=>{$('#roll').onclick=()=>q('roll');if($('#card'))$('#card').onclick=()=>q('card')});A.innerHTML=''}
-    if(r==='card'){const k=await ask({h:'どの カードを つかう？',c:'var(--org)',cls:'choice',...(isNet(p)?{remote:p,dflt:-1}:{}),btns:[...p.cards.map((k,i)=>({t:`${CARDS[k][0]} ${CARDS[k][1]}<br><small style="font-weight:500">${CARDS[k][2]}</small>`,v:i,c:'o'})),{t:'やめる',v:-1,c:'w'}]});if(k>=0){const c=p.cards.splice(k,1)[0];const u=await useCard(p,c);if(u.add)add+=u.add;if(u.force)force=u.force}hud()}}while(r==='card')}
-  else{if(p.cards.length&&Math.random()<.4){const c=p.cards.pop(),u=await useCard(p,c);await say(`🎴 ${CARDS[c][1]}`,p.color);if(u.add)add+=u.add;if(u.force)force=u.force}await sleep(300)}
-  const k=p.dice2?2:1;p.dice2=0;const n=await rollDice(k,`${esc(p.name)}`,force)+add;add=force=0;hud();await walk(p,n);if(p.done){await landOn(p,1);break}await landOn(p);if(p.again){p.again=0;if(!p.done){await say('🎲 もういちど！','var(--org)');go=1}}}}
-async function useCard(p,c){sfx.ok();if(c==='dice2')p.dice2=1;if(c==='shield')p.shield=1;if(c==='half')p.half=1;if(c==='exp')return{add:3};if(c==='pick'){const n=await ask({h:'いくつ すすむ？',btns:[1,2,3,4,5,6].map(v=>({t:v,v,c:'o'})),...cpu(p,1+rnd(6))});return{force:n}}return{}}
+    if(r==='card'){const k=await ask({h:'どの カードを つかう？',c:'var(--org)',cls:'choice',...(isNet(p)?{remote:p,dflt:-1}:{}),btns:[...p.cards.map((k,i)=>({t:`${CARDS[k][0]} ${CARDS[k][1]}<br><small style="font-weight:500">${CARDS[k][2]}</small>`,v:i,c:'o'})),{t:'やめる',v:-1,c:'w'}]});if(k>=0){const c=p.cards.splice(k,1)[0];const u=await useCard(p,c);if(u.add)add+=u.add;if(u.force)force=u.force;if(u.neg)neg=1;if(u.warp!=null||u.landHere){if(u.warp!=null)await flyTo(p,u.warp);await landOn(p);return}}hud()}}while(r==='card')}
+  else{if(p.cards.length&&Math.random()<.4){const c=p.cards.pop(),u=await useCard(p,c);await say(`🎴 ${CARDS[c][1]}`,p.color);if(u.add)add+=u.add;if(u.force)force=u.force;if(u.neg)neg=1;if(u.warp!=null||u.landHere){if(u.warp!=null)await flyTo(p,u.warp);await landOn(p);return}}await sleep(300)}
+  const k=p.dice3?3:p.dice2?2:1;p.dice2=p.dice3=0;let n=await rollDice(k,`${esc(p.name)}`,force)+add;if(neg)n=-n;add=force=neg=0;hud();await walk(p,n);if(p.done){await landOn(p,1);break}await landOn(p);if(p.again){p.again=0;if(!p.done){await say('🎲 もういちど！','var(--org)');go=1}}}}
+async function useCard(p,c){sfx.ok();if(c==='dice2')p.dice2=1;if(c==='shield')p.shield=1;if(c==='half')p.half=1;if(c==='exp')return{add:3};if(!['dice2','shield','half','pick'].includes(c))return cardEx(p,c);if(c==='pick'){const n=await ask({h:'いくつ すすむ？',btns:[1,2,3,4,5,6].map(v=>({t:v,v,c:'o'})),...cpu(p,1+rnd(6))});return{force:n}}return{}}
 
 // ----- とまった マス -----
 const cardBody=i=>{const p=PREF[i];return`<div class="kc" style="--c:${CC[p.c]}"><img src="${W.img(i)}" alt="${p.s}"><div><span class="tag">${CN[p.c]}</span><div style="color:${CC[p.c]};margin-top:4px">${p.n}　${p.y}</div><div class="k">${p.k}</div><div class="s">${p.s}</div></div></div><p style="text-align:left;font-size:19px">${p.d.replace('|','<br>')}</p>`};
@@ -76,7 +76,7 @@ async function landOn2(p,fin){const i=p.pos,P=PREF[i],s=G.set;
  let mv=0;if(P.g.f!=='none'&&Math.random()*100<s.gim)mv=await gimmick(p,P.g)||0;
  if(s.land)await land(p,i);
  if(!fin){if(P.x){await say(`🟡 とっきゅう！ ${P.x}マス`,'#9a6f00');mv+=P.x}if(mv)await walk(p,mv)}}
-async function quiz(p,i){const P=PREF[i],c=G.seen[i]||0;G.seen[i]=c+1;let q,ops,a;if(c%2===0){q=P.q[0];ops=shuffle([1,2,3]).map(k=>({k,t:P.q[k]}));a=1}else{q=`${P.k}は どの ちほう？`;ops=shuffle([P.r,...shuffle(REG.map((_,k)=>k).filter(k=>k!==P.r)).slice(0,2)]).map(k=>({k,t:REG[k].n}));a=P.r}
+async function quiz(p,i){const P=PREF[i],c=G.seen[i]||0;G.seen[i]=c+1;let q,ops,a;if(c%2===0){q=P.q[0];ops=shuffle([1,2,3]).map(k=>({k,t:P.q[k]}));a=1;if(p.hint){p.hint=0;ops=ops.filter(o=>o.k===1||o!==ops.find(x=>x.k!==1))}}else{q=`${P.k}は どの ちほう？`;ops=shuffle([P.r,...shuffle(REG.map((_,k)=>k).filter(k=>k!==P.r)).slice(0,2)]).map(k=>({k,t:REG[k].n}));a=P.r}
  const v=await ask({h:'❓ クイズ',c:'var(--pur)',cls:'choice',body:`<p style="font-size:22px;font-weight:800">${q}</p>`,btns:ops.map(o=>({t:o.t,v:o.k,c:'p'})),on:()=>SET.voice&&speak(q),...cpu(p,Math.random()<cpuAcc(.7)?a:ops.find(o=>o.k!==a).k,1500)});
  note(`クイズ ${v===a?'⭕':'✖'}`);if(v===a){p.st.quiz++;sfx.ok();await say('⭕ せいかい！ +1','var(--green)');await coin(p,1)}else{sfx.ng();await ask({h:'おしい！',c:'var(--pur)',body:`<p style="font-size:22px">こたえは <b>${ops.find(o=>o.k===a).t}</b></p>`,btns:[{t:'おぼえた！',v:1,c:'g'}],...cpu(p,1)})}}
 async function piece(p,i){if(MAP.got.includes(i)){if(i!==W.quiet){await say('🧩 ピースは あるよ。 +1','var(--blue)');await coin(p,1)}return}
@@ -84,9 +84,9 @@ async function piece(p,i){if(MAP.got.includes(i)){if(i!==W.quiet){await say('�
  if(MAP.got.length===PREF.length){fireworks(9);await ask({h:'ちずが ぜんぶ かんせい！',c:'var(--red)',body:`<div class="big">🏆</div><p>みんなに コイン +3！</p>`});for(const q of G.players)await coin(q,3)}}
 async function kinds(p,i){if(!G.set.kinds)return;p.kinds[PREF[i].c]=1;if(Object.keys(p.kinds).length===3){p.kinds={};sfx.ok();await say('■●▲ 3しゅるい そろった！ +2','var(--pur)');await coin(p,2)}}
 async function land(p,i){const l=G.land[i],c='var(--green)';
- if(!l){let pr=price(i);if(p.half)pr=Math.ceil(pr/2);if(p.coins<pr)return;const b=await ask({h:`${PREF[i].k}の とちを かう？`,c,body:`<div class="big">🏠</div><p style="font-size:21px">ねだん <b>🪙${pr}</b>　（もっている 🪙${p.coins}）</p><p>ほかの ひとが とまると コインを もらえるよ</p>`,btns:[{t:'かわない',v:0,c:'w'},{t:`かう −${pr}`,v:1,c:'g'}],...cpu(p,p.coins>=pr+1?1:0)});if(b){p.half=0;await coin(p,-pr,{keep:1});G.land[i]={o:p.id,lv:1};drawLand();hud();note('とちを かった');if(mono(i)){sfx.fan();await say('👑 ちほうを どくせん！ りょうきん 2ばい')}}return}
+ if(!l){let pr=price(i);if(p.half)pr=Math.ceil(pr/2);if(p.coins<pr)return;const b=await ask({h:`${PREF[i].k}の とちを かう？`,c,body:`<div class="big">🏠</div><p style="font-size:21px">ねだん <b>🪙${pr}</b>　（もっている 🪙${p.coins}）</p><p>ほかの ひとが とまると コインを もらえるよ</p>`,btns:[{t:'かわない',v:0,c:'w'},{t:`かう −${pr}`,v:1,c:'g'}],...cpu(p,p.coins>=pr+1?1:0)});if(b){p.half=0;await coin(p,-pr,{keep:1});G.land[i]={o:p.id,lv:1,paid:pr};drawLand();hud();note('とちを かった');if(mono(i)){sfx.fan();await say('👑 ちほうを どくせん！ りょうきん 2ばい')}}return}
  const o=G.players[l.o];if(same(p,o)){if(l.lv<3&&p.coins>=2){const b=await ask({h:`${PREF[i].k}の たてものを おおきく する？`,c,body:`<div class="big">${['','🏠','🏨','🏰'][l.lv]} ➡ ${['','🏠','🏨','🏰'][l.lv+1]}</div><p>🪙2 で りょうきんも アップ</p>`,btns:[{t:'しない',v:0,c:'w'},{t:'する −2',v:1,c:'g'}],...cpu(p,p.coins>3?1:0)});if(b){await coin(p,-2,{keep:1});l.lv++;drawLand();sfx.ok()}}return}
- const t=toll(i),coop=G.set.battle==='coop';await ask({h:`${who(o)} の とちだ！`,c,body:`<div class="big">${['','🏠','🏨','🏰'][l.lv]}</div><p style="font-size:20px">${coop?`なかまが きてくれた！ ${who(o)} に +${t}`:`りょうきん 🪙${t} を はらおう`}</p>`,...cpu(p,1)});if(coop)return coin(o,t);note(`${o.name}の とち`);const n=await coin(p,-t);if(n)await coin(o,-n)}
+ const t=toll(i),coop=G.set.battle==='coop';await ask({h:`${who(o)} の とちだ！`,c,body:`<div class="big">${['','🏠','🏨','🏰'][l.lv]}</div><p style="font-size:20px">${coop?`なかまが きてくれた！ ${who(o)} に +${t}`:`りょうきん 🪙${t} を はらおう`}</p>`,...cpu(p,1)});if(coop)return coin(o,t);note(`${o.name}の とち`);if(p.tollFree){p.tollFree=0;await say('🎫 むりょうけんを つかった！','var(--org)')}else{const n=await coin(p,-t);if(n)await coin(o,-n)}await buyout(p,i,o)}
 
 // ----- ごとうち しかけ（データは data.js の g） -----
 async function gimmick(p,g){const others=G.players.filter(q=>q!==p),C='var(--org)',c=x=>cpu(p,x),s=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
@@ -141,7 +141,7 @@ async function play(){$('#menu').hidden=$('#setup').hidden=true;$('#game').hidde
  const fin=()=>lim()||gd()||(s.mode==='goal'&&G.players.every(p=>p.done));G.players.forEach(p=>VIS.add(p.pos));BGM.on();let t0=Date.now();const tick=()=>{G.used+=Date.now()-t0;t0=Date.now()};
  if(G.start){G.start=0;sfx.fan();await say(s.endBy==='time'?`${s.minutes}ぷんで しゅうりょう！`:s.mode==='loop'?`${s.rounds}かい しゅうゆう スタート！`:'ゴールを めざそう！');if(G.set.battle==='coop')await say(`みんなで 🪙${G.target} を めざそう！`,'var(--green)')}
  while(!fin()){await ecoNews();while(G.turn<G.players.length&&!gd()){store('save',G);await turn(G.players[G.turn]);G.turn++;tick()}if(gd())break;
-  store('save',G);overview();hud();await miniTime();G.round++;G.turn=0;tick();if(s.endBy==='turn'&&G.round===s.rounds&&s.rounds>1)await say('🔔 さいごの 1かい！');if(s.endBy==='time'&&!lim()&&G.used>=s.minutes*60000-180000)await say('⏰ もうすぐ じかん！')}
+  store('save',G);overview();hud();await landIncome();await miniTime();G.round++;G.turn=0;tick();if(s.endBy==='turn'&&G.round===s.rounds&&s.rounds>1)await say('🔔 さいごの 1かい！');if(s.endBy==='time'&&!lim()&&G.used>=s.minutes*60000-180000)await say('⏰ もうすぐ じかん！')}
  BGM.off();
  store('save',null);await finale();NET.all({t:'end'})}
 

@@ -127,3 +127,4 @@ h1{font-size:28px;margin:0;font-weight:900;color:var(--red)}h2{font-size:21px;ma
 .hb{border:0;background:#e6efff;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;vertical-align:middle;margin-left:4px}
 #hud.many{justify-content:flex-start;overflow-x:auto;pointer-events:auto;flex-wrap:nowrap}#hud.many .chip{flex:0 0 auto;width:96px;flex-direction:column;gap:0;padding:2px;text-align:center}#hud.many .chip .av{width:30px;height:30px}#hud.many .chip .n{font-size:12px}#hud.many .chip .c{font-size:15px}#hud.many .chip .st{display:none}
 .zones.nM{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.bi{margin-right:6px;font-size:1.25em;vertical-align:-2px}.btn.b{background:#0369a1}.choice .btn img{display:inline-block}
