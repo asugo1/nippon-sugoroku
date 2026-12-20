@@ -13,7 +13,7 @@ const store=(k,v)=>{try{v==null?localStorage.removeItem('nippon.'+k):localStorag
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 
 // ===== せってい =====
-const DEF={world:'japan',mode:'loop',rounds:5,course:'all',battle:'solo',coins:5,eco:'change',land:1,gim:50,quiz:1,cards:1,last:1,kinds:1,mg:1,mgMode:'random',mgOff:[],mapKeep:1,snd:1,voice:0,
+const DEF={world:'japan',mode:'loop',endBy:'turn',minutes:30,goalEnd:'all',win:'total',mv:1,stepc:'down',bgm:1,hogen:1,edu:50,stage:'both',mgk:'mix',rounds:5,course:'all',battle:'solo',coins:5,eco:'change',land:1,gim:50,quiz:1,cards:1,last:1,kinds:1,mg:1,mgMode:'random',mgOff:[],mapKeep:1,snd:1,voice:0,
  players:[{name:'プレイヤー1',human:1,v:'shinkansen',color:'#e8305a',team:0},{name:'プレイヤー2',human:1,v:'sl',color:'#1659c9',team:1},{name:'プレイヤー3',human:0,v:'plane',color:'#15803d',team:0},{name:'プレイヤー4',human:0,v:'ship',color:'#d9600a',team:1}],count:2};
 let SET={...DEF,...load('set',{})};
 // いまの マップ（にっぽん / ながさきけん）

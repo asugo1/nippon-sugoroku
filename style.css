@@ -115,3 +115,9 @@ h1{font-size:28px;margin:0;font-weight:900;color:var(--red)}h2{font-size:21px;ma
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 @media(prefers-reduced-motion:reduce){.ov,.dlg,.mg,.tok.hop,.pod .who.in,.die.spin,.pf.hint{animation:none!important}}
 .zone button.bad{background:#8b93a3!important;color:#fff}
+#step{position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:7;min-width:92px;height:92px;border-radius:46px;background:#fff;border:6px solid var(--red);display:grid;place-items:center;font-size:52px;font-weight:900;color:var(--red);box-shadow:0 6px 12px rgba(0,0,0,.3);pointer-events:none;padding:0 14px}#step.pp{animation:stp .25s}@keyframes stp{50%{transform:translateX(-50%) scale(1.25)}}
+.rvi{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;background:#fff;border-left:8px solid var(--c,#999);border-radius:12px;padding:6px;margin:5px 0;font-weight:500;font-size:16px}.rvi img{width:56px;height:56px;object-fit:cover;border-radius:8px}.rvi>b{font-size:20px;color:var(--blue)}.rvi>b.m{color:#d11a1a}
+.rvp{display:flex;flex-wrap:wrap;gap:6px}.rvp span{width:84px;font-size:14px;text-align:center}.rvp img{width:84px;height:70px;object-fit:cover;border-radius:8px}
+.zgrid button.lock{background:#a8b3c4;border-color:#a8b3c4;cursor:default}.zgrid .lk{aspect-ratio:1.2;display:grid;place-items:center;font-size:40px;background:#d8dee8}
+.set input[type=range]{width:100%;height:44px;accent-color:var(--blue)}.set output{font-size:22px;color:var(--blue)}
+.easy .btn{min-height:110px;font-size:clamp(28px,8vw,52px);flex-basis:40%}
