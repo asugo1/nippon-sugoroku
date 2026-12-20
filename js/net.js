@@ -7,7 +7,7 @@ const NET={on:0,host:0,peer:null,conns:{},guests:[],me:null,k:0,wait:{},last:{},
  all(m){Object.values(this.conns).forEach(c=>this.send(c,m))},
  // ---- ホスト ----
  hostStart(cb){return new Promise((res,rej)=>{const c=this.code();this.peer=new Peer(this.pid(c),{debug:0});this.peer.on('open',()=>{this.on=this.host=1;this.room=c;res(c)});this.peer.on('error',e=>rej(e));
-  this.peer.on('connection',cn=>{cn.on('data',d=>{const m=JSON.parse(d);if(m.t==='join'){if(G||this.guests.length>=6-SET.count){this.send(cn,{t:'full'});return}this.conns[cn.peer]=cn;this.guests.push({cid:cn.peer,name:String(m.name).slice(0,10)||'なかま',v:VE[m.v]?m.v:'car',img:typeof m.img==='string'&&m.img.startsWith('data:image/jpeg')&&m.img.length<60000?m.img:''});this.send(cn,{t:'hi'});cb?.()}
+  this.peer.on('connection',cn=>{cn.on('data',d=>{const m=JSON.parse(d);if(m.t==='join'){if(G||this.guests.length>=5||SET.count+this.guests.length>=20){this.send(cn,{t:'full'});return}this.conns[cn.peer]=cn;this.guests.push({cid:cn.peer,name:String(m.name).slice(0,10)||'なかま',v:VE[m.v]?m.v:'car',img:typeof m.img==='string'&&m.img.startsWith('data:image/jpeg')&&m.img.length<60000?m.img:''});this.send(cn,{t:'hi'});cb?.()}
    if(m.t==='ans'&&this.wait[m.k]){this.wait[m.k](m.v);delete this.wait[m.k]}});
    cn.on('close',()=>{delete this.conns[cn.peer];const g=this.guests.findIndex(x=>x.cid===cn.peer);if(!G&&g>=0)this.guests.splice(g,1);if(G)G.players.filter(p=>p.net===cn.peer).forEach(p=>{p.net=0;p.human=0;p.name+='🤖'});Object.keys(this.wait).forEach(k=>{if(this.wk[k]===cn.peer){this.wait[k](null);delete this.wait[k]}});cb?.()})})})},
  wk:{},

@@ -124,3 +124,6 @@ h1{font-size:28px;margin:0;font-weight:900;color:var(--red)}h2{font-size:21px;ma
 #mirror{position:fixed;inset:0;pointer-events:none;z-index:15}#mirror .ov{pointer-events:none;background:rgba(8,32,74,.35)}#mirror .btn{opacity:.75}
 .room{background:#fff;border:4px solid var(--red);border-radius:18px;padding:10px;text-align:center}.room b{font-size:46px;letter-spacing:.15em;color:var(--red)}
 #menu{background:#5cc3ec url(img/home.jpg) center top/cover no-repeat}@media(min-aspect-ratio:3/4){#menu{background:linear-gradient(#5cc3ec,#4fb5e3);}#menu::before{content:"";position:fixed;inset:0;background:url(img/home.jpg) center top/contain no-repeat;z-index:-1}}#menu{z-index:0}
+.hb{border:0;background:#e6efff;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;vertical-align:middle;margin-left:4px}
+#hud.many{justify-content:flex-start;overflow-x:auto;pointer-events:auto;flex-wrap:nowrap}#hud.many .chip{flex:0 0 auto;width:96px;flex-direction:column;gap:0;padding:2px;text-align:center}#hud.many .chip .av{width:30px;height:30px}#hud.many .chip .n{font-size:12px}#hud.many .chip .c{font-size:15px}#hud.many .chip .st{display:none}
+.zones.nM{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}

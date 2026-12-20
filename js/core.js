@@ -13,12 +13,14 @@ const store=(k,v)=>{try{v==null?localStorage.removeItem('nippon.'+k):localStorag
 const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 
 // ===== せってい =====
-const DEF={world:'japan',mode:'loop',endBy:'turn',minutes:30,goalEnd:'all',win:'total',mv:1,stepc:'down',bgm:1,hogen:1,edu:50,stage:'both',mgk:'mix',rounds:5,course:'all',battle:'solo',coins:5,eco:'change',land:1,gim:50,quiz:1,cards:1,last:1,kinds:1,mg:1,mgMode:'random',mgOff:[],mapKeep:1,snd:1,voice:0,
+const DEF={vName:'',vRate:1,vPitch:1,cpuLv:1,world:'japan',mode:'loop',endBy:'turn',minutes:30,goalEnd:'all',win:'total',mv:1,stepc:'down',bgm:1,hogen:1,edu:50,stage:'both',mgk:['normal','easy','real','cam'],rounds:5,course:'all',battle:'solo',coins:5,eco:'change',land:1,gim:50,quiz:1,cards:1,last:1,kinds:1,mg:1,mgMode:'random',mgOff:[],mapKeep:1,snd:1,voice:0,
  players:[{name:'プレイヤー1',human:1,v:'shinkansen',color:'#e8305a',team:0},{name:'プレイヤー2',human:1,v:'sl',color:'#1659c9',team:1},{name:'プレイヤー3',human:0,v:'plane',color:'#15803d',team:0},{name:'プレイヤー4',human:0,v:'ship',color:'#d9600a',team:1}],count:2};
 let SET={...DEF,...load('set',{})};
 // いまの マップ（にっぽん / ながさきけん）
 let W,PREF,REG;
 const useWorld=id=>{W=WORLDS[id]||WORLDS.japan;W.id=WORLDS[id]?id:'japan';PREF=W.PREF;REG=W.REG};useWorld(SET.world);
+if(!Array.isArray(SET.mgk))SET.mgk=SET.mgk==='mix'||!SET.mgk?['normal','easy','real','cam']:[SET.mgk];
+for(let i=SET.players.length;i<20;i++)SET.players.push({name:'プレイヤー'+(i+1),human:0,v:['shinkansen','sl','plane','ship','bus','balloon','heli','rocket','car'][i%9],color:'',team:i%2});
 const saveSet=()=>store('set',SET);
 
 // ===== おと =====
@@ -29,7 +31,7 @@ const tone=(f,t=0,d=.12,ty='triangle',v=.16)=>{if(!SET.snd||!AC||AC.state!=='run
 const seq=(a,s=.09,ty,v)=>a.forEach((f,i)=>f&&tone(f,i*s,s*1.8,ty,v));
 const sfx={tap:()=>tone(660,0,.06),hop:()=>tone(520,0,.07,'square',.06),tick:()=>tone(900,0,.04,'square',.05),coin:()=>seq([988,1319],.08,'square',.08),lose:()=>seq([330,247,196],.12,'sawtooth',.07),ok:()=>seq([659,880,1175],.09),ng:()=>seq([220,185],.14,'square',.07),roll:()=>{for(let i=0;i<8;i++)tone(300+rnd(500),i*.07,.05,'square',.05)},fan:()=>seq([523,523,523,659,784,0,659,784,1047],.12,'square',.09),drum:()=>{for(let i=0;i<14;i++)tone(110+i*3,i*.07,.07,'triangle',.22)},boom:()=>seq([120,80,60],.07,'sawtooth',.14)};
 let VJ;
-const speak=t=>{try{const s=window.speechSynthesis;if(!s)return false;s.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\|/g,' '));u.lang='ja-JP';u.rate=.95;VJ??=s.getVoices().find(v=>v.lang.startsWith('ja'));if(VJ)u.voice=VJ;s.speak(u);return true}catch{return false}};
+const speak=t=>{try{const s=window.speechSynthesis;if(!s)return false;s.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\|/g,' '));u.lang='ja-JP';u.rate=.95*(+SET.vRate||1);u.pitch=+SET.vPitch||1;const vs=s.getVoices();const vv=vs.find(v=>v.name===SET.vName)||vs.find(v=>v.lang.startsWith('ja'));if(vv)u.voice=vv;s.speak(u);return true}catch{return false}};
 const hush=()=>{try{speechSynthesis.cancel()}catch{}};
 
 // ===== のりもの（オリジナルの絵） =====
@@ -44,7 +46,8 @@ balloon:['ききゅう',c=>`<path d="M45 2c16 0 24 10 24 20S56 41 52 44H38C34 41
 heli:['ヘリ',c=>`<path d="M16 8h62" stroke="#333" stroke-width="4" stroke-linecap="round"/><path d="M47 8v9" stroke="#333" stroke-width="4"/><path d="M36 17h24q22 2 24 16 0 11-16 11H44q-10 0-14-12L8 27v-9h6l2 5 16 2z" fill="${c}" stroke="#333" stroke-width="2.5"/><path d="M60 21q17 2 19 12H60z" fill="#cfeaff"/><path d="M38 52h42M48 44v8M68 44v8" stroke="#333" stroke-width="3" stroke-linecap="round"/>`],
 rocket:['ロケット',c=>`<path d="M4 29l14-7v14z" fill="#ffb300"/><path d="M24 14L12 6q0 12 10 16zM24 44l-12 8q0-12 10-16z" fill="${c}" stroke="#333" stroke-width="2"/><path d="M18 18h40q18 0 28 11-10 11-28 11H18z" fill="#fff" stroke="#333" stroke-width="2.5"/><path d="M64 19q14 2 22 10-8 8-22 10z" fill="${c}"/><circle cx="46" cy="29" r="6.5" fill="#4db5f5" stroke="#333" stroke-width="2.5"/>`],
 car:['くるま',c=>`<path d="M22 28L32 13h26l14 15z" fill="#cfeaff" stroke="#333" stroke-width="2.5"/><path d="M46 13v15" stroke="#333" stroke-width="2.5"/><path d="M6 32q0-5 6-5h62q12 2 12 12v7H6z" fill="${c}" stroke="#333" stroke-width="2.5"/><circle cx="82" cy="36" r="3" fill="#ffe27a"/>${wh(24,46,8)}${wh(66,46,8)}`]};
-const COLS=['#e8305a','#1659c9','#15803d','#d9600a','#6b2fbf','#0891b2','#c026a3','#8a5a2b'];
+const COLS=['#e8305a','#1659c9','#15803d','#d9600a','#6b2fbf','#0891b2','#c026a3','#8a5a2b','#ca8a04','#0f766e','#be123c','#4338ca','#65a30d','#ea580c','#7e22ce','#0369a1','#db2777','#475569','#a16207','#059669'];
+SET.players.forEach((p,i)=>{if(!p.color)p.color=COLS[i%20]});
 const veh=(id,c)=>`<svg viewBox="0 0 90 58" aria-hidden="true">${(VE[id]||VE.car)[1](c)}</svg>`;
 const av=p=>`<span class="av" style="--c:${p.color}">${p.img?`<img src="${p.img}" alt="">`:veh(p.v,p.color)}</span>`;
 

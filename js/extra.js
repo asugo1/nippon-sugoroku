@@ -71,7 +71,7 @@ nagasaki:`ちかっぱ|とても
 ありがとさん|ありがとう`};
 for(const k in HOGEN)HOGEN[k]=HOGEN[k].split('\n').map(l=>l.split('|'));
 async function hogen(p,i){if(!G.set.hogen||i===W.quiet||Math.random()>.5)return;const H=HOGEN[W.id],[w,m]=H[i];const ops=shuffle([m,...shuffle([...new Set(H.map(h=>h[1]).filter(x=>x!==m))]).slice(0,2)]);
- const v=await ask({h:'🗣️ ほうげん クイズ',c:'#0891b2',cls:'choice',body:`<p>${PREF[i].k}の ことば（${W.id==='japan'?'れい':'ながさきけんの ことばの れい'}）</p><p style="font-size:38px;font-weight:900;margin:4px">「${w}」</p><p>どういう いみかな？</p>`,btns:ops.map(o=>({t:o,v:o,c:'g'})),on:()=>SET.voice&&speak(w+'。どういう いみかな'),...cpu(p,Math.random()<.6?m:pick(ops))});
+ const v=await ask({h:'🗣️ ほうげん クイズ',c:'#0891b2',cls:'choice',body:`<p>${PREF[i].k}の ことば（${W.id==='japan'?'れい':'ながさきけんの ことばの れい'}）</p><p style="font-size:38px;font-weight:900;margin:4px">「${w}」</p><p>どういう いみかな？</p>`,btns:ops.map(o=>({t:o,v:o,c:'g'})),on:()=>SET.voice&&speak(w+'。どういう いみかな'),...cpu(p,Math.random()<cpuAcc(.6)?m:pick(ops))});
  if(v===m){p.st.hogen=(p.st.hogen||0)+1;sfx.ok();note(`ほうげん「${w}」せいかい`);await say('⭕ せいかい！ +1','#0891b2');await coin(p,1)}else{sfx.ng();note(`ほうげん「${w}」`);await ask({h:'こたえ',c:'#0891b2',body:`<p style="font-size:24px">「${w}」は <b>${m}</b></p><p>こえに だして いってみよう！</p>`,...cpu(p,1)})}}
 
 // ---- しゃかいか イベント（特別支援学校中学部 社会 の6つの内容・1/2段階） ----
@@ -109,7 +109,7 @@ const ACT=[[2,'🏃 ひなん くんれん','みんなで つくえの したに
 async function edu(p,i){const s=G.set;if(!s.edu||i===W.quiet||Math.random()*100>=s.edu)return;
  if(Math.random()<.22){const[a,t,m]=pick(ACT);await ask({h:`${t}`,c:'#0f766e',body:`<span class="tag" style="--c:#0f766e">${SIC[a]} ${STR[a]}</span><p style="font-size:22px">${m}</p><p>できたら みんな +1</p>`,btns:[{t:'できた！',v:1,c:'g'}],...cpu(p,1,1800)});note(t);for(const q of G.players)await coin(q,1);return}
  const L=EDU.filter(e=>s.stage==='both'||String(e.st)===s.stage),e=pick(L),ops=shuffle([e.a,...e.w]);
- const v=await ask({h:'📘 しゃかいか チャレンジ',c:'#0f766e',cls:'choice',body:`<span class="tag" style="--c:#0f766e">${SIC[e.s]} ${STR[e.s]}・${e.st}だんかい</span><p style="font-size:23px;font-weight:800">${e.q}</p>`,btns:ops.map(o=>({t:o,v:o,c:'g'})),on:()=>SET.voice&&speak(e.q),...cpu(p,Math.random()<.7?e.a:pick(ops))});
+ const v=await ask({h:'📘 しゃかいか チャレンジ',c:'#0f766e',cls:'choice',body:`<span class="tag" style="--c:#0f766e">${SIC[e.s]} ${STR[e.s]}・${e.st}だんかい</span><p style="font-size:23px;font-weight:800">${e.q}</p>`,btns:ops.map(o=>({t:o,v:o,c:'g'})),on:()=>SET.voice&&speak(e.q),...cpu(p,Math.random()<cpuAcc(.7)?e.a:pick(ops))});
  const ok=v===e.a;if(ok){p.st.edu=(p.st.edu||0)+1;sfx.ok()}else sfx.ng();note(`しゃかいか「${e.q}」${ok?'⭕':''}`);
  await ask({h:ok?'⭕ せいかい！ +2':'こたえ',c:'#0f766e',body:`<p style="font-size:22px"><b>${e.a}</b></p><p>${e.m}</p>`,...cpu(p,1)});if(ok)await coin(p,2)}
 

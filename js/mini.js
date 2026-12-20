@@ -12,14 +12,14 @@ async function each(x,fn,cpu){const out=[];for(const p of x.ps){if(!p.human){out
  await new Promise(r=>$('button',x.st).onclick=()=>{sfx.tap();r()});x.st.innerHTML='';
  const v=await fn(p);out.push(v.s);x.st.append(el(`<div class="ov" style="background:rgba(255,255,255,.35)"><div class="dlg" style="--c:${p.color};width:auto;min-width:240px"><h3>${esc(p.name)}</h3><p class="big" style="font-size:38px;font-weight:900">${v.t}</p></div></div>`));await sleep(1300)}return out}
 // みんな いっしょに。inner(p) が それぞれの ばしょの なかみ
-function zones(x,inner,host=x.st){const hs=x.ps.filter(p=>p.human);const z=el(`<div class="zones n${hs.length}">${hs.map(p=>`<div class="zone" data-p="${p.id}" style="--c:${p.color}"><b>${esc(p.name)}</b><div class="in">${inner(p)}</div></div>`).join('')}</div>`);host.append(z);return z}
+function zones(x,inner,host=x.st){const hs=x.ps.filter(p=>p.human);const z=el(`<div class="zones n${hs.length>4?'M':hs.length}">${hs.map(p=>`<div class="zone" data-p="${p.id}" style="--c:${p.color}"><b>${esc(p.name)}</b><div class="in">${inner(p)}</div></div>`).join('')}</div>`);host.append(z);return z}
 const onPress=(z,f)=>z.addEventListener('pointerdown',e=>{const b=e.target.closest('button'),q=e.target.closest('.zone');if(b&&q){e.preventDefault();f(+q.dataset.p,b,q)}});
 // みんなで こたえる クイズ
 async function race(x,n,make,acc=.6,lim=12000){const sc=Object.fromEntries(x.ps.map(p=>[p.id,0]));
  for(let k=0;k<n;k++){const q=make(k);x.st.innerHTML=`<div class="split"><div class="show">${q.show}</div><div class="zz"></div></div>`;if(q.pre)await q.pre($('.show',x.st));
   const op=q.ops,z=zones(x,()=>op.map((o,i)=>`<button data-o="${i}">${o}</button>`).join(''),$('.zz',x.st)),ans={};let cnt=0,ord=0;
   await new Promise(r=>{const hum=x.ps.filter(p=>p.human).length,tm=setTimeout(r,lim/SPD);const put=(id,o)=>{if(ans[id]!==undefined)return false;ans[id]=o;if(o===q.ans)sc[id]+=ord++?2:3;cnt++;return true};
-   x.ps.filter(p=>!p.human).forEach(p=>setTimeout(()=>put(p.id,Math.random()<acc?q.ans:(q.ans+1)%op.length),(2500+rnd(4000))/SPD));
+   x.ps.filter(p=>!p.human).forEach(p=>setTimeout(()=>put(p.id,Math.random()<cpuAcc(acc)?q.ans:(q.ans+1)%op.length),(2500+rnd(4000))/SPD));
    let hc=0;onPress(z,(id,b)=>{if(put(id,+b.dataset.o)){sfx.tap();b.classList.add('sel');if(++hc===hum){clearTimeout(tm);setTimeout(r,300/SPD)}}})});
   $$(`[data-o="${q.ans}"]`,x.st).forEach(b=>{b.classList.add('ok');b.textContent='⭕ '+b.textContent});$$('.sel:not(.ok)',x.st).forEach(b=>b.classList.add('bad'));q.after?.($('.show',x.st));sfx.ok();await sleep(1500)}
  return x.ps.map(p=>sc[p.id])}
@@ -102,5 +102,5 @@ async function playMini(g,ps){const o=el(`<section class="mg"><header><span>${g.
  $('[data-skip]',o).onclick=async()=>{if(await ask({h:'この ミニゲームを とばす？',btns:[{t:'つづける',v:0,c:'g'},{t:'とばす',v:1,c:'w'}]}))skip('skip')};
  st.innerHTML=`<div class="mid"><div class="big">${g.i}</div><h1 style="font-size:34px;color:var(--ink)">${g.n}</h1><p style="font-size:20px">${g.h}</p><button class="btn r go1" style="font-size:24px;width:100%">はじめる</button></div>`;if(SET.voice)speak(g.n+'。'+g.h);
  const main=(async()=>{await new Promise(r=>$('.go1',st).onclick=()=>{sfx.tap();hush();r()});st.innerHTML='';return g.run({ps,st})})();
- main.catch(e=>console.warn(e));const sc=await Promise.race([main,sk]);o.remove();if(sc==='skip')return null;
+ main.then(v=>{if(Array.isArray(v))v.forEach((s,i)=>{if(!ps[i].human&&ps[i].id!==99)v[i]=cpuAdj(s)})}).catch(e=>console.warn(e));const sc=await Promise.race([main,sk]);o.remove();if(sc==='skip')return null;
  return ps.map((p,i)=>({p,s:sc[i],r:1+sc.filter(v=>v>sc[i]).length})).sort((a,b)=>a.r-b.r)}
