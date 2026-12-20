@@ -121,3 +121,6 @@ h1{font-size:28px;margin:0;font-weight:900;color:var(--red)}h2{font-size:21px;ma
 .zgrid button.lock{background:#a8b3c4;border-color:#a8b3c4;cursor:default}.zgrid .lk{aspect-ratio:1.2;display:grid;place-items:center;font-size:40px;background:#d8dee8}
 .set input[type=range]{width:100%;height:44px;accent-color:var(--blue)}.set output{font-size:22px;color:var(--blue)}
 .easy .btn{min-height:110px;font-size:clamp(28px,8vw,52px);flex-basis:40%}
+#mirror{position:fixed;inset:0;pointer-events:none;z-index:15}#mirror .ov{pointer-events:none;background:rgba(8,32,74,.35)}#mirror .btn{opacity:.75}
+.room{background:#fff;border:4px solid var(--red);border-radius:18px;padding:10px;text-align:center}.room b{font-size:46px;letter-spacing:.15em;color:var(--red)}
+#menu{background:#5cc3ec url(img/home.jpg) center top/cover no-repeat}@media(min-aspect-ratio:3/4){#menu{background:linear-gradient(#5cc3ec,#4fb5e3);}#menu::before{content:"";position:fixed;inset:0;background:url(img/home.jpg) center top/contain no-repeat;z-index:-1}}#menu{z-index:0}

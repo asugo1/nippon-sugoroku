@@ -51,10 +51,11 @@ const av=p=>`<span class="av" style="--c:${p.color}">${p.img?`<img src="${p.img}
 // ===== まど =====
 const overlay=(inner,cls='')=>{const o=el(`<div class="ov ${cls}"></div>`);o.append(typeof inner==='string'?el(inner):inner);$('#layer').append(o);return o};
 // ask: ボタンのあるまど。auto があれば コンピュータが えらぶ
-function ask({h='',body='',btns=[{t:'OK',v:1}],c,cls='',ov='',auto,on,wait=1300}){
+function ask({h='',body='',btns=[{t:'OK',v:1}],c,cls='',ov='',auto,on,wait=1300,remote,dflt}){
  return new Promise(res=>{const o=overlay(`<div class="dlg ${cls}" role="dialog" style="${c?`--c:${c}`:''}">${h?`<h3>${h}</h3>`:''}${body}<div class="bt">${btns.map((b,i)=>`<button class="btn ${b.c||''}" data-i="${i}" ${b.off?'disabled':''}>${b.t}</button>`).join('')}</div></div>`,ov);
   const done=v=>{hush();o.remove();res(v)};
-  if(auto!==undefined){$$('.bt .btn',o).forEach(b=>b.style.pointerEvents='none');setTimeout(()=>done(auto),wait/SPD)}
+  if(remote){$$('.bt .btn',o).forEach(b=>b.disabled=true);$('.dlg',o).insertAdjacentHTML('beforeend',`<p>📡 ${esc(remote.name)} が えらんでいます…</p>`);NET.req(remote,{t:'ask',o:{h,body,c,cls,btns:btns.map(({t,c,off})=>({t:String(t),c,off}))}}).then(i=>done(i!=null&&btns[i]?btns[i].v:dflt!==undefined?dflt:btns[0].v))}
+  else if(auto!==undefined){$$('.bt .btn',o).forEach(b=>b.style.pointerEvents='none');setTimeout(()=>done(auto),wait/SPD)}
   else $$('.bt .btn',o).forEach(b=>b.onclick=()=>{sfx.tap();done(btns[b.dataset.i].v)});
   on?.(o,done)})}
 const say=async(t,c='var(--red)')=>{const b=$('#banner');b.innerHTML=`<div style="--c:${c}">${t}</div>`;await sleep(1300);b.innerHTML=''};
